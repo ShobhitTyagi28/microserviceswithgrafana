@@ -1,0 +1,119 @@
+version: "3.8"
+
+services:
+  # Eureka server (use your existing Eureka project jar or build similarly)
+  eureka-server:
+    build: ./demo.EurekaServer        # point to your Eureka server directory
+    container_name: eureka-server
+    ports:
+      - "8761:8761"
+    networks:
+      - monitoring-net
+
+  employee-service:
+    build: ./demo.EmployeeManagement  # path to employee service folder in your repo
+    container_name: employee-service
+    depends_on:
+      - employee-db
+      - eureka-server
+    ports:
+      - "8097:8097"
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+    networks:
+      - monitoring-net
+
+  payroll-service:
+    build: ./demo.PayrollManagement
+    container_name: payroll-service
+    depends_on:
+      - payroll-db
+      - eureka-server
+    ports:
+      - "8077:8077"
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+    networks:
+      - monitoring-net
+
+  employee-db:
+    image: mysql:8.0
+    container_name: employee-db
+    environment:
+      MYSQL_ROOT_PASSWORD: "ramram28#"
+      MYSQL_DATABASE: employeedb
+    ports:
+      - "3307:3306"
+    volumes:
+      - emp-db-data:/var/lib/mysql
+    networks:
+      - monitoring-net
+
+  payroll-db:
+    image: mysql:8.0
+    container_name: payroll-db
+    environment:
+      MYSQL_ROOT_PASSWORD: "ramram28#"
+      MYSQL_DATABASE: payrolldb
+    ports:
+      - "3308:3306"
+    volumes:
+      - payroll-db-data:/var/lib/mysql
+    networks:
+      - monitoring-net
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    networks:
+      - monitoring-net
+
+  grafana:
+    image: grafana/grafana:10.3.3
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+      - loki
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    networks:
+      - monitoring-net
+
+  loki:
+    image: grafana/loki:2.8.2
+    container_name: loki
+    command: -config.file=/etc/loki/local-config.yaml
+    volumes:
+      - ./monitoring/loki/loki-local-config.yaml:/etc/loki/local-config.yaml
+      - loki-data:/loki
+    ports:
+      - "3100:3100"
+    networks:
+      - monitoring-net
+
+  promtail:
+    image: grafana/promtail:2.8.2
+    container_name: promtail
+    volumes:
+      - ./monitoring/promtail/promtail-config.yaml:/etc/promtail/promtail-config.yaml
+      - /var/log:/var/log
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+    command: -config.file=/etc/promtail/promtail-config.yaml
+    networks:
+      - monitoring-net
+
+volumes:
+  emp-db-data:
+  payroll-db-data:
+  loki-data:
+
+networks:
+  monitoring-net:
+    driver: bridge

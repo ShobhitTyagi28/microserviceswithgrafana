@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<projectDescription>
+	<name>monitoring</name>
+	<comment></comment>
+	<projects>
+	</projects>
+	<buildSpec>
+	</buildSpec>
+	<natures>
+	</natures>
+	<linkedResources>
+		<link>
+			<name>docker-compose.yml</name>
+			<type>1</type>
+			<location>D:/Shobhit/microservices-to-grafana-impl/docker-compose.yml</location>
+		</link>
+	</linkedResources>
+</projectDescription>
